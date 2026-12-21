@@ -1,0 +1,89 @@
+{% from "partials/_icons.html" import icon %}
+
+{% macro theme_button() -%}
+<button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle colour theme">
+  <span class="t-moon">{{ icon('moon', 18) }}</span><span class="t-sun" style="display:none">{{ icon('sun', 18) }}</span>
+</button>
+{%- endmacro %}
+
+{% macro text_field(name, label, form, errors, type='text', rule='', required=true, placeholder='', hint='', autocomplete='off', maxlength=none, max=none, extra='') -%}
+<div class="field {{ 'has-error' if errors.get(name) }}">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <input class="input" id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.get(name, '') }}"
+         placeholder="{{ placeholder }}" autocomplete="{{ autocomplete }}" {% if rule %}data-v="{{ rule }}"{% endif %}
+         {% if maxlength %}maxlength="{{ maxlength }}"{% endif %} {% if max %}max="{{ max }}"{% endif %} {{ extra|safe }}>
+  <div class="field-error" role="alert">{{ errors.get(name, '') }}</div>
+  {% if hint %}<div class="hint">{{ hint }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro password_field(name, label, errors, autocomplete='current-password', rule='loginpw', match='', placeholder='', meter=false) -%}
+<div class="field {{ 'has-error' if errors.get(name) }}">
+  <label for="{{ name }}">{{ label }} <span class="req" aria-hidden="true">*</span></label>
+  <div class="input-group">
+    <input class="input" id="{{ name }}" name="{{ name }}" type="password" autocomplete="{{ autocomplete }}" placeholder="{{ placeholder }}"
+           data-v="{{ rule }}" {% if match %}data-match="{{ match }}"{% endif %} {% if meter %}data-pw-meter{% endif %} maxlength="64">
+    <button type="button" class="icon-btn toggle-pw" style="width:34px;height:34px;border:0;background:none" aria-label="Show password">
+      <span class="p-show">{{ icon('eye', 18) }}</span><span class="p-hide" style="display:none">{{ icon('eye-off', 18) }}</span>
+    </button>
+  </div>
+  <div class="field-error" role="alert">{{ errors.get(name, '') }}</div>
+</div>
+{%- endmacro %}
+
+{% macro select_field(name, label, options, id_key, form, errors, rule='select', placeholder='Select...', required=true, any_label='') -%}
+<div class="field {{ 'has-error' if errors.get(name) }}">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <select class="input" id="{{ name }}" name="{{ name }}" {% if rule %}data-v="{{ rule }}"{% endif %}>
+    <option value="">{{ any_label or placeholder }}</option>
+    {% for o in options %}<option value="{{ o[id_key] }}" {{ 'selected' if form.get(name)|string == o[id_key]|string }}>{{ o.name }}</option>{% endfor %}
+  </select>
+  <div class="field-error" role="alert">{{ errors.get(name, '') }}</div>
+</div>
+{%- endmacro %}
+
+{% macro ring(score, size='') -%}
+<div class="ring {{ size }}" style="--p: {{ score|pct }}" role="img" aria-label="{{ score|pct }} percent match"><b>{{ score|pct }}%</b></div>
+{%- endmacro %}
+
+{% macro thumb(path, size=24) -%}
+{% if path %}<img src="/static/uploads/{{ path }}" alt="" loading="lazy">{% else %}{{ icon('image', size) }}{% endif %}
+{%- endmacro %}
+
+{% macro item_card(item, score=none) -%}
+<a class="item-card" href="/items/{{ item.item_id }}">
+  <div class="thumb">
+    {{ thumb(item.image_path, 34) }}
+    <span class="chip {{ item.item_type }}">{{ item.item_type|capitalize }}</span>
+    {% if score is not none %}<span class="score">{{ ring(score, 'sm') }}</span>{% endif %}
+  </div>
+  <div class="item-body">
+    <h3>{{ item.title }}</h3>
+    <div class="meta">
+      <span>{{ icon('map-pin', 14) }}{{ item.location_name or 'Unknown' }}</span>
+      <span>{{ icon('calendar', 14) }}{{ item.event_date|dt }}</span>
+    </div>
+    <div class="row" style="margin-top:4px"><span class="chip {{ item.status }}">{{ item.status|status_label }}</span>
+      <span class="muted small">{{ item.category_name or '' }}</span></div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro pagination(p, base) -%}
+{% if p and p.pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  <span>Page {{ p.page }} of {{ p.pages }} ({{ p.total }} total)</span>
+  <span class="row">
+    {% if p.has_prev %}<a class="btn btn-secondary btn-sm" href="{{ base }}page={{ p.page - 1 }}">{{ icon('chevron-left', 16) }} Previous</a>{% endif %}
+    {% if p.has_next %}<a class="btn btn-secondary btn-sm" href="{{ base }}page={{ p.page + 1 }}">Next {{ icon('chevron-right', 16) }}</a>{% endif %}
+  </span>
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro empty(ico, title, text, href='', cta='') -%}
+<div class="empty">
+  <div class="ico">{{ icon(ico, 28) }}</div><h3>{{ title }}</h3><p>{{ text }}</p>
+  {% if href %}<a class="btn btn-primary" href="{{ href }}">{{ cta }}</a>{% endif %}
+</div>
+{%- endmacro %}

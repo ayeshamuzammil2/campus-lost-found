@@ -1,0 +1,14 @@
+-- Concurrent claim demo (Weeks 6 and 7): two students claim the same found item at the same time.
+-- Replace 5 with a FOUND item id that is 'open'; use two different student user ids.
+-- A:  BEGIN;  CALL sp_file_claim(5, 2, 'I can describe the contents of the bag.', NULL);   -- takes the row lock
+-- B:  BEGIN;  CALL sp_file_claim(5, 3, 'It is my bag, it has a red zip.', NULL);            -- WAITS (blocked)
+-- A:  COMMIT;                                                                               -- releases the lock
+-- B:  ERROR: Another claim for this item is already waiting for review.   -> B is rejected cleanly
+-- B:  ROLLBACK;
+-- SAVEPOINT example (partial rollback inside one transaction):
+-- BEGIN;
+--   UPDATE notifications SET is_read = TRUE WHERE user_id = 2;
+--   SAVEPOINT before_close;
+--   UPDATE items SET status = 'closed' WHERE item_id = 1;
+--   ROLLBACK TO SAVEPOINT before_close;     -- undo only the item update
+-- COMMIT;                                   -- notifications update is kept

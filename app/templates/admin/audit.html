@@ -1,0 +1,41 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import pagination, empty %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p>A record of every report and claim change, written automatically by the system.</p></div></div>
+<section class="card"><div class="table-wrap">
+{% if rows %}
+<table class="table">
+  <thead><tr><th>When</th><th>Record</th><th>Event</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% set n = r.new_data or {} %}
+    {% set o = r.old_data or {} %}
+    <tr>
+      <td style="white-space:nowrap">{{ r.changed_at|dt }}</td>
+      <td style="white-space:nowrap"><b>{{ 'Report' if r.table_name == 'items' else 'Claim' }} #{{ r.record_id }}</b></td>
+      <td><span class="chip {{ 'returned' if r.action == 'INSERT' else 'claim_pending' }}">{{ 'Created' if r.action == 'INSERT' else 'Status changed' }}</span></td>
+      <td>
+        {% if r.table_name == 'items' and r.action == 'INSERT' %}
+          New {{ n.type }} report: <b>{{ n.title }}</b>
+        {% elif r.table_name == 'items' %}
+          <b>{{ n.title }}</b>: {{ o.status|status_label }} &rarr; {{ n.status|status_label }}
+        {% elif r.action == 'INSERT' %}
+          Claim filed for report #{{ n.item_id }} by student #{{ n.claimant_id }}
+        {% else %}
+          Claim {{ o.status }} &rarr; <b>{{ n.status }}</b>{% if n.reviewed_by %} by admin #{{ n.reviewed_by }}{% endif %}
+        {% endif %}
+        <details class="mt-1"><summary class="muted small" style="cursor:pointer">Technical data</summary>
+          <pre class="plan light" style="margin-top:6px">{% if o %}before: {{ o|tojson }}
+{% endif %}after:  {{ n|tojson }}</pre>
+        </details>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{{ pagination(pager, '/admin/audit?') }}
+{% else %}{{ empty('scroll-text', 'No audit entries yet', 'Entries appear as soon as reports or claims change.') }}{% endif %}
+</div></section>
+{% endblock %}

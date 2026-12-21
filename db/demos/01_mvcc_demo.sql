@@ -1,0 +1,17 @@
+-- MVCC demo (Week 7): readers do not block writers. Use TWO psql windows (A and B).
+-- Connect:  docker exec -it campusfinder-db psql -U postgres -d lostfound
+--
+-- A:  BEGIN;
+-- A:  SELECT item_id, status FROM items WHERE item_id = 1;          -- sees 'open'
+-- B:  UPDATE items SET status = 'closed' WHERE item_id = 1;         -- runs immediately (no waiting)
+-- A:  SELECT item_id, status FROM items WHERE item_id = 1;          -- READ COMMITTED: now sees 'closed'
+-- A:  COMMIT;
+--
+-- Repeat with a snapshot that does not change:
+-- A:  BEGIN ISOLATION LEVEL REPEATABLE READ;
+-- A:  SELECT status FROM items WHERE item_id = 1;
+-- B:  UPDATE items SET status = 'open' WHERE item_id = 1;
+-- A:  SELECT status FROM items WHERE item_id = 1;                   -- still the OLD value (same snapshot)
+-- A:  COMMIT;
+-- Look at the hidden row versions:
+SELECT xmin, xmax, item_id, status FROM items WHERE item_id = 1;

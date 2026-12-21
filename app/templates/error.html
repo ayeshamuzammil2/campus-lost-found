@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import theme_button %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<div class="error-page">
+  <div class="stack" style="align-items:center;max-width:460px">
+    <div class="code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ detail }}</p>
+    <div class="row">
+      <a class="btn btn-primary" href="/">Go to home</a>
+      <button class="btn btn-secondary" type="button" onclick="history.back()">Go back</button>
+      {{ theme_button() }}
+    </div>
+  </div>
+</div>
+{% endblock %}

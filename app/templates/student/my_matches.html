@@ -1,0 +1,27 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import ring, thumb, empty %}
+{% block title %}My matches{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My matches</h1><p>Items that look like something you lost, or like an item you found.</p></div></div>
+<div class="stack">
+{% for m in matches %}
+  {% set mine_lost = m.lost_reporter == user.user_id %}
+  <section class="card card-pad">
+    <div class="pair">
+      <div class="side"><div class="mini" style="width:64px;height:64px;border-radius:12px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center;flex:none">{{ thumb(m.lost_image) }}</div>
+        <div style="min-width:0"><span class="chip lost">Lost</span><h3 class="mt-1"><a href="/items/{{ m.lost_id }}">{{ m.lost_title }}</a></h3></div></div>
+      <div class="stack" style="align-items:center;gap:6px">{{ ring(m.score, 'lg') }}<span class="muted small">{{ m.created_at|ago }}</span></div>
+      <div class="side"><div class="mini" style="width:64px;height:64px;border-radius:12px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center;flex:none">{{ thumb(m.found_image) }}</div>
+        <div style="min-width:0"><span class="chip found">Found</span><h3 class="mt-1"><a href="/items/{{ m.found_id }}">{{ m.found_title }}</a></h3></div></div>
+    </div>
+    <div class="row mt-2" style="justify-content:flex-end">
+      {% if m.found_status == 'claim_pending' %}<span class="chip claim_pending">Claim pending</span>{% endif %}
+      <a class="btn {{ 'btn-primary' if mine_lost else 'btn-secondary' }} btn-sm" href="/items/{{ m.found_id if mine_lost else m.lost_id }}">{{ 'Review and claim' if mine_lost else 'View lost report' }}</a>
+    </div>
+  </section>
+{% else %}
+  <div class="card">{{ empty('sparkles', 'No matches yet', 'Matching runs automatically every time an item is reported.', '/search', 'Search manually') }}</div>
+{% endfor %}
+</div>
+{% endblock %}

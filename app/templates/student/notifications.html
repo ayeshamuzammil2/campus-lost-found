@@ -1,0 +1,15 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import pagination, empty %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Notifications</h1><p>Matches, claim decisions and updates.</p></div>
+  {% if unread %}<form method="post" action="/notifications/read-all"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-secondary" type="submit">{{ icon('check', 18) }} Mark all as read</button></form>{% endif %}</div>
+<section class="card">
+  {% for n in rows %}
+    <a class="notif-item {{ '' if n.is_read else 'unread' }}" data-id="{{ n.notification_id }}" href="{{ n.link or '/notifications' }}" style="padding:16px 22px">
+      <div class="row spread"><b>{{ n.title }}</b><span class="muted small">{{ n.created_at|ago }}</span></div><span>{{ n.message }}</span></a>
+  {% else %}{{ empty('bell', 'You are all caught up', 'New matches and claim updates will appear here.') }}{% endfor %}
+  {{ pagination(pager, '/notifications?') }}
+</section>
+{% endblock %}

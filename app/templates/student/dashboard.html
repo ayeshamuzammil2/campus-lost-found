@@ -1,0 +1,73 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import ring, thumb, empty %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Hello, {{ user.full_name|first_name }}</h1><p>Here is what is happening with your reports.</p></div>
+  <div class="row wrap">
+    <a class="btn btn-secondary" href="/report/found">{{ icon('package-search', 18) }} I found something</a>
+    <a class="btn btn-primary" href="/report/lost">{{ icon('search-x', 18) }} I lost something</a>
+  </div>
+</div>
+
+<div class="stat-strip">
+  <div class="stat"><span class="lbl">{{ icon('search-x', 18) }} Lost reports</span><span class="num">{{ stats.lost_count }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('package-search', 18) }} Found reports</span><span class="num">{{ stats.found_count }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('sparkles', 18) }} Open matches</span><span class="num">{{ stats.match_count }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('hourglass', 18) }} Claims in review</span><span class="num">{{ stats.pending_claims }}</span></div>
+</div>
+
+<div class="grid-2 mt-3">
+  <section class="card">
+    <div class="card-head"><h2>Possible matches</h2><a href="/my-matches" class="small">See all</a></div>
+    <div class="card-body">
+      {% for m in matches %}
+        {% set mine_lost = m.lost_reporter == user.user_id %}
+        <a class="match-row" href="/items/{{ m.found_id if mine_lost else m.lost_id }}">
+          {{ ring(m.score) }}
+          <div class="grow" style="min-width:0">
+            <h3>{{ m.found_title if mine_lost else m.lost_title }}</h3>
+            <div class="muted small">{% if mine_lost %}Looks like your lost "{{ m.lost_title }}"{% else %}Possibly the owner of your found "{{ m.found_title }}"{% endif %}</div>
+          </div>
+          <div class="mini">{{ thumb(m.found_image if mine_lost else m.lost_image) }}</div>
+        </a>
+      {% else %}
+        {{ empty('sparkles', 'No matches yet', 'When a similar item is reported, it appears here and you get a notification.', '/search', 'Search items') }}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Recent notifications</h2><a href="/notifications" class="small">View all</a></div>
+    <div class="card-body">
+      {% for n in notifications %}
+        <a class="notif-item {{ '' if n.is_read else 'unread' }}" data-id="{{ n.notification_id }}" href="{{ n.link or '/notifications' }}" style="border-radius:10px;border:0">
+          <b>{{ n.title }}</b><span>{{ n.message }}</span><span style="font-size:.78rem">{{ n.created_at|ago }}</span>
+        </a>
+      {% else %}
+        <div class="notif-empty">Nothing here yet.</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card mt-3">
+  <div class="card-head"><h2>My recent reports</h2><a href="/my-items" class="small">View all</a></div>
+  <div class="table-wrap" style="padding-top:8px">
+    {% if my_items %}
+    <table class="table">
+      <thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Date</th><th></th></tr></thead>
+      <tbody>
+      {% for i in my_items %}
+        <tr><td><div class="cell-item"><div class="mini">{{ thumb(i.image_path, 18) }}</div><div><b>{{ i.title }}</b><div class="muted small">{{ i.location_name }}</div></div></div></td>
+          <td><span class="chip {{ i.item_type }}">{{ i.item_type|capitalize }}</span></td>
+          <td><span class="chip {{ i.status }}">{{ i.status|status_label }}</span></td>
+          <td>{{ i.event_date|dt }}</td><td style="text-align:right"><a class="btn btn-secondary btn-sm" href="/items/{{ i.item_id }}">View</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}{{ empty('inbox', 'No reports yet', 'Report a lost or found item to get started.', '/report/lost', 'Report an item') }}{% endif %}
+  </div>
+</section>
+{% endblock %}

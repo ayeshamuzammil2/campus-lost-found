@@ -1,0 +1,58 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import text_field, select_field, item_card, pagination, empty %}
+{% block title %}Search items{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Search items</h1><p>Describe the item, upload a photo, or do both. Results are ranked by how closely they match.</p></div></div>
+
+<form class="card card-pad" id="search-form" method="post" action="/search" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="form-grid">
+    <div class="full field {{ 'has-error' if errors.get('q') }}">
+      <label for="q">Describe the item</label>
+      <input class="input" id="q" name="q" value="{{ form.get('q', '') }}" placeholder='For example: "black wallet with a blue strap"' maxlength="200" autocomplete="off">
+      <div class="field-error" role="alert">{{ errors.get('q', '') }}</div>
+    </div>
+    <div class="full field {{ 'has-error' if errors.get('photo') }}">
+      <label>Or search with a photo</label>
+      <div class="dropzone" data-dropzone style="padding:16px">
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-photo aria-label="Upload a photo to search">
+        <div class="dz-label row" style="justify-content:center">{{ icon('camera', 22) }}<b>Drop a photo or click to upload</b></div>
+        <img class="preview" style="display:none" alt="Selected photo preview">
+      </div>
+      <div class="field-error" role="alert">{{ errors.get('photo', '') }}</div>
+    </div>
+    <div class="field">
+      <span class="label">Search in</span>
+      <div class="segmented" role="radiogroup" aria-label="Item type">
+        {% for v, l in [('found','Found items'),('lost','Lost items'),('any','Both')] %}
+          <input type="radio" name="item_type" id="t-{{ v }}" value="{{ v }}" {{ 'checked' if form.get('item_type', 'found') == v }}><label for="t-{{ v }}">{{ l }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    <div></div>
+    {{ select_field('category_id', 'Category', categories, 'category_id', form, errors, rule='', required=false, any_label='All categories') }}
+    {{ select_field('location_id', 'Location', locations, 'location_id', form, errors, rule='', required=false, any_label='All locations') }}
+    {{ text_field('date_from', 'From date', form, errors, type='date', required=false, max=today) }}
+    {{ text_field('date_to', 'To date', form, errors, type='date', required=false, max=today) }}
+  </div>
+  <div class="row mt-2" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">{{ icon('search', 18) }} Search</button></div>
+</form>
+
+<div class="mt-3">
+  {% if searched %}
+    <div class="row spread" style="margin-bottom:14px">
+      <h2>{{ results|length }} similar item{{ '' if results|length == 1 else 's' }}</h2>
+      <span class="muted small">Ranked by {{ 'description and photo' if used_text and used_image else ('photo' if used_image else 'description') }} similarity</span>
+    </div>
+    {% if results %}<div class="item-grid">{% for r in results %}{{ item_card(r, r.score) }}{% endfor %}</div>
+    {% else %}<div class="card">{{ empty('search-x', 'No similar items found', 'Try different words, add a photo, or widen the filters. New reports are matched automatically.', '/report/lost', 'Report it as lost') }}</div>{% endif %}
+  {% else %}
+    <div class="row spread" style="margin-bottom:14px"><h2>Latest {{ form.get('item_type', 'found') }} items</h2>
+      <div class="row"><a class="btn btn-secondary btn-sm" href="/search?type=found">Found</a><a class="btn btn-secondary btn-sm" href="/search?type=lost">Lost</a></div></div>
+    {% if results %}<div class="item-grid">{% for r in results %}{{ item_card(r) }}{% endfor %}</div>
+      {{ pagination(pager, '/search?type=' ~ form.get('item_type', 'found') ~ '&') }}
+    {% else %}<div class="card">{{ empty('inbox', 'Nothing here yet', 'No open items match these filters.') }}</div>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import ring, thumb, empty %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="row wrap"><h1>{{ item.title }}</h1><span class="chip {{ item.item_type }}">{{ item.item_type|capitalize }}</span><span class="chip {{ item.status }}">{{ item.status|status_label }}</span></div>
+  <a class="btn btn-secondary" href="javascript:history.back()">{{ icon('chevron-left', 16) }} Back</a>
+</div>
+
+<div class="detail">
+  <div class="detail-img">{% if item.image_path %}<img src="/static/uploads/{{ item.image_path }}" alt="Photo of {{ item.title }}">{% else %}<div class="stack" style="align-items:center">{{ icon('image', 48) }}<span>No photo provided</span></div>{% endif %}</div>
+
+  <div class="stack">
+    <section class="card card-pad">
+      <dl class="kv">
+        <dt>Category</dt><dd>{{ item.category_name or '-' }}</dd>
+        <dt>Location</dt><dd>{{ item.location_name or '-' }}</dd>
+        <dt>Date {{ item.item_type }}</dt><dd>{{ item.event_date|dt }}</dd>
+        {% if item.attributes.get('color') %}<dt>Colour</dt><dd>{{ item.attributes.color }}</dd>{% endif %}
+        {% if item.attributes.get('brand') %}<dt>Brand</dt><dd>{{ item.attributes.brand }}</dd>{% endif %}
+        <dt>Reported by</dt><dd>{% if user.role == 'admin' %}{{ item.reporter_name }}{% else %}{{ item.reporter_name|short_name }}{% endif %}{% if is_owner %} (you){% endif %}</dd>
+        <dt>Reported on</dt><dd>{{ item.created_at|dt }}</dd>
+      </dl>
+      <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+      <h3>Description</h3><p class="mt-1" style="white-space:pre-wrap">{{ item.description }}</p>
+    </section>
+
+    {% if my_claim and my_claim.status == 'pending' %}
+      <div class="callout">{{ icon('hourglass', 20) }}<span>Your claim is waiting for review by the security office.</span></div>
+    {% elif my_claim and my_claim.status == 'approved' %}
+      <div class="callout good">{{ icon('circle-check', 20) }}<span>Your claim was approved. Collect the item from the security office.</span></div>
+    {% elif my_claim and my_claim.status == 'rejected' %}
+      <div class="callout">{{ icon('circle-x', 20) }}<span>Your earlier claim was not approved{% if my_claim.review_note %}: {{ my_claim.review_note }}{% endif %}.</span></div>
+    {% endif %}
+
+    <div class="row wrap">
+      {% if can_claim %}<button type="button" class="btn btn-primary" data-open-dialog="claim-dialog">{{ icon('hand-heart', 18) }} This is mine</button>{% endif %}
+      {% if is_owner and item.status == 'open' %}
+        <form method="post" action="/items/{{ item.item_id }}/close" data-confirm="This report will be closed and removed from search results." data-confirm-title="Close this report?" data-confirm-label="Close report" data-danger="1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-secondary" type="submit">{{ icon('archive-restore', 18) }} Close report</button>
+        </form>
+      {% endif %}
+      {% if user.role == 'admin' and item.status == 'claim_pending' %}<a class="btn btn-primary" href="/admin/claims">Review claim</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<section class="card mt-3">
+  <div class="card-head"><h2>{{ 'Possible matches' }}</h2><span class="muted small">Suggested by CampusFinder</span></div>
+  <div class="card-body">
+    {% for m in matches %}
+      <a class="match-row" href="/items/{{ m.item_id }}">{{ ring(m.score) }}
+        <div class="grow" style="min-width:0"><h3>{{ m.title }}</h3>
+          <div class="muted small">{{ m.item_type|capitalize }} at {{ m.location_name or 'unknown location' }}, {{ m.event_date|dt }} &middot; matched by {{ {'image': 'photo similarity', 'text': 'description similarity', 'cross': 'photo and description'}[m.match_basis] }}</div></div>
+        <div class="mini">{{ thumb(m.image_path) }}</div></a>
+    {% else %}
+      {{ empty('sparkles', 'No matches yet', 'This item is matched automatically whenever a similar ' ~ ('found' if item.item_type == 'lost' else 'lost') ~ ' item is reported.') }}
+    {% endfor %}
+  </div>
+</section>
+
+{% if can_claim %}
+<dialog class="modal" id="claim-dialog" aria-labelledby="claim-title">
+  <form method="post" action="/items/{{ item.item_id }}/claim" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="modal-body">
+      <h2 id="claim-title">Claim this item</h2>
+      <p>Describe something only the owner would know: contents, marks, lock screen, serial number.</p>
+      <div class="field mt-2"><label for="proof">Proof of ownership <span class="req" aria-hidden="true">*</span></label>
+        <textarea class="input" id="proof" name="proof" data-v="proof" maxlength="600" placeholder="There is a CNIC in the front pocket and a small scratch near the zip."></textarea>
+        <div class="field-error" role="alert"></div></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-secondary" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Submit claim</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

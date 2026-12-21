@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import theme_button, ring %}
+{% block body %}
+<div class="auth">
+  <section class="auth-art" aria-hidden="true">
+    <a class="brand" href="/" tabindex="-1"><span class="brand-mark">{{ icon('package-search', 22) }}</span>CampusFinder</a>
+    <div>
+      <h1>Lost something on campus? Let's get it back to you.</h1>
+      <p>Report what you lost or found, add a photo, and CampusFinder checks it against everything reported across campus.</p>
+      <ol class="auth-steps">
+        <li><span class="s-ico">{{ icon('search-x', 20) }}</span><div><b>Report it</b><span class="s-txt">Add a few details and a photo of the item.</span></div></li>
+        <li><span class="s-ico">{{ icon('sparkles', 20) }}</span><div><b>Get matched</b><span class="s-txt">You are notified as soon as a similar item turns up.</span></div></li>
+        <li><span class="s-ico">{{ icon('badge-check', 20) }}</span><div><b>Collect it</b><span class="s-txt">Claim it with proof of ownership and pick it up from the Security Office.</span></div></li>
+      </ol>
+    </div>
+    <small style="color:var(--sage)">&copy; {{ today[:4] }} CampusFinder &middot; Campus Security Office</small>
+  </section>
+  <section class="auth-form">
+    <div class="auth-top">{{ theme_button() }}</div>
+    <div class="auth-card">{% block card %}{% endblock %}</div>
+  </section>
+</div>
+{% endblock %}

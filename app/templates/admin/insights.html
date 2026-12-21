@@ -1,0 +1,93 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import text_field %}
+{% block title %}Database insights{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Database insights</h1><p>See how the vector database works: indexes, query plans, tuning and maintenance jobs.</p></div></div>
+
+<div class="stat-strip">
+  <div class="stat"><span class="lbl">{{ icon('server', 18) }} PostgreSQL</span><span class="num" style="font-size:1.5rem">{{ facts.postgres.split(' ')[0] }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('layers', 18) }} pgvector extension</span><span class="num" style="font-size:1.5rem">{{ facts.pgvector }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('database', 18) }} Stored items</span><span class="num">{{ facts.counts['items'] }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('image', 18) }} Items with photo vectors</span><span class="num">{{ facts.counts.with_images }}</span></div>
+</div>
+
+<section class="card mt-3">
+  <div class="card-head"><div><h2>Vector search query plan</h2><p class="muted small">Runs EXPLAIN ANALYZE on a real nearest-neighbour query (cosine distance <code>&lt;=&gt;</code>) using the vector of a stored photo.</p></div></div>
+  <div class="card-body stack">
+    <div class="row wrap">
+      <a class="btn {{ 'btn-primary' if plan and plan.mode == 'auto' else 'btn-secondary' }}" href="/admin/insights?explain=auto#plan">Planner default</a>
+      <a class="btn {{ 'btn-primary' if plan and plan.mode == 'index' else 'btn-secondary' }}" href="/admin/insights?explain=index#plan">Force HNSW index</a>
+      <a class="btn {{ 'btn-primary' if plan and plan.mode == 'seq' else 'btn-secondary' }}" href="/admin/insights?explain=seq#plan">Force sequential scan</a>
+    </div>
+    <div id="plan">
+    {% if plan %}
+      {% if plan.error %}<div class="callout">{{ icon('info', 18) }}<span>{{ plan.error }}</span></div>
+      {% else %}
+        <div class="row wrap" style="margin-bottom:10px"><span class="chip {{ 'returned' if plan.uses_hnsw else 'claim_pending' }}">{{ 'HNSW index scan used' if plan.uses_hnsw else 'Sequential scan used' }}</span>
+          {% if plan.exec_ms is not none %}<span class="chip">Execution time {{ plan.exec_ms }} ms</span>{% endif %}</div>
+        <pre class="plan">{{ plan.plan }}</pre>
+        <p class="hint mt-1">Query: <code>{{ plan.query }}</code>. With very few rows PostgreSQL may prefer a sequential scan because it is cheaper; the HNSW index pays off as the table grows.</p>
+      {% endif %}
+    {% else %}<p class="hint">Choose a mode above to run the query.</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="grid-eq mt-3">
+  <section class="card">
+    <div class="card-head"><h2>Indexes on the items table</h2></div>
+    <div class="table-wrap" style="padding-top:8px"><table class="table"><thead><tr><th>Index</th><th>Type</th><th>Size</th></tr></thead><tbody>
+      {% for ix in facts.indexes %}<tr><td class="small"><b>{{ ix.indexname }}</b></td><td><span class="chip {{ 'found' if ix.is_vector else '' }}">{{ 'HNSW (vector)' if ix.is_vector else ('GIN' if 'gin' in ix.indexdef else 'B-tree') }}</span></td><td>{{ ix.size }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Maintenance jobs</h2></div>
+    <div class="card-body stack">
+      <form method="post" action="/admin/insights/refresh" class="row spread"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="next" value="/admin/insights">
+        <div><b>Refresh materialized views</b><div class="muted small">Rebuilds the stored dashboard statistics.</div></div><button class="btn btn-secondary btn-sm" type="submit">Run</button></form>
+      <form method="post" action="/admin/insights/rematch" class="row spread" data-confirm="Matching will run again for every open item using the current thresholds." data-confirm-title="Re-run matching?" data-confirm-label="Run matching"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><b>Re-run matching (cursor)</b><div class="muted small">Walks every open item and creates missing matches.</div></div><button class="btn btn-secondary btn-sm" type="submit">Run</button></form>
+      <form method="post" action="/admin/insights/expire" class="row spread" data-confirm="Open reports older than {{ cfg.expire_days }} days will be marked as expired." data-confirm-title="Expire old reports?" data-confirm-label="Expire reports" data-danger="1"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><b>Expire old reports (cursor)</b><div class="muted small">Open reports older than {{ cfg.expire_days }} days.</div></div><button class="btn btn-secondary btn-sm" type="submit">Run</button></form>
+      <form method="post" action="/admin/insights/etl" class="row spread"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><b>Load data warehouse (ETL)</b><div class="muted small">Rebuilds the star schema used by Analytics.</div></div><button class="btn btn-secondary btn-sm" type="submit">Run</button></form>
+    </div>
+  </section>
+</div>
+
+<form class="card card-pad mt-3" method="post" action="/admin/insights/settings" data-validate novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Matching settings</h2>
+  <p class="muted small mt-1">CLIP similarities fall in different ranges for photo to photo, text to text and photo to text. Each raw cosine similarity is rescaled to a 0 to 100% confidence using the values below. A pair becomes a match when its confidence reaches the match threshold (0.60 means 60%).</p>
+  <div class="form-grid mt-2" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    {{ text_field('match_threshold', 'Match threshold (0.05 to 0.99)', cfg, errors, type='number', extra='step="0.01" min="0.05" max="0.99"') }}
+    {{ text_field('min_search_score', 'Minimum search score', cfg, errors, type='number', extra='step="0.01" min="0" max="0.99"') }}
+    {{ text_field('expire_days', 'Expire after (days)', cfg, errors, type='number', extra='step="1" min="7" max="730"') }}
+    {{ text_field('img_floor', 'Photo to photo floor', cfg, errors, type='number', extra='step="0.01" min="0" max="0.95"') }}
+    {{ text_field('txt_floor', 'Text to text floor', cfg, errors, type='number', extra='step="0.01" min="0" max="0.95"') }}
+    <div></div>
+    {{ text_field('cross_low', 'Photo to text low', cfg, errors, type='number', extra='step="0.01" min="0" max="0.9"') }}
+    {{ text_field('cross_high', 'Photo to text high', cfg, errors, type='number', extra='step="0.01" min="0.05" max="1"') }}
+  </div>
+  <div class="row mt-2" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Save settings</button></div>
+</form>
+
+<section class="card mt-3">
+  <div class="card-head"><div><h2>Report viewer (dynamic SQL)</h2><p class="muted small">The view name is chosen at run time by <code>fn_dynamic_report()</code> using a whitelist and <code>format('%I')</code>.</p></div></div>
+  <div class="card-body stack">
+    <form method="get" action="/admin/insights" class="row wrap" style="align-items:flex-end">
+      <div class="field"><label for="report">Report</label><select class="input" id="report" name="report">
+        {% for v in ['v_open_items','v_match_overview','v_claim_overview','mv_daily_stats','mv_category_stats'] %}<option value="{{ v }}" {{ 'selected' if report_view == v }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="limit">Rows</label><input class="input" id="limit" name="limit" type="number" min="1" max="500" value="20" style="width:100px"></div>
+      <button class="btn btn-secondary" type="submit">Show report</button>
+    </form>
+    {% if report_rows is not none %}
+      {% if report_rows %}<div class="table-wrap"><table class="table"><thead><tr>{% for k in report_rows[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead><tbody>
+        {% for r in report_rows %}<tr>{% for v in r.values() %}<td class="small">{{ v if v is not none else '-' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="hint">This report has no rows yet.</p>{% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import thumb, empty %}
+{% block title %}My claims{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My claims</h1><p>Claims you submitted for found items.</p></div></div>
+<section class="card"><div class="table-wrap">
+{% if claims %}
+<table class="table"><thead><tr><th>Item</th><th>Status</th><th>Submitted</th><th>Decision</th><th></th></tr></thead><tbody>
+{% for c in claims %}
+  <tr><td><div class="cell-item"><div class="mini">{{ thumb(c.item_image, 18) }}</div><b>{{ c.item_title }}</b></div></td>
+    <td><span class="chip {{ c.status }}">{{ c.status|capitalize }}</span></td><td>{{ c.created_at|dt }}</td>
+    <td>{% if c.status == 'pending' %}<span class="muted">Waiting for review</span>{% elif c.review_note %}{{ c.review_note }}{% else %}Reviewed {{ c.reviewed_at|dt }}{% endif %}</td>
+    <td style="text-align:right"><a class="btn btn-secondary btn-sm" href="/items/{{ c.item_id }}">View</a></td></tr>
+{% endfor %}</tbody></table>
+{% else %}{{ empty('badge-check', 'No claims yet', 'When you recognise a found item, open it and press "This is mine".', '/my-matches', 'See my matches') }}{% endif %}
+</div></section>
+{% endblock %}

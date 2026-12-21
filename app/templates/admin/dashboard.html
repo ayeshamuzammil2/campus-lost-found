@@ -1,0 +1,44 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import empty %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+{% set t = data.totals %}
+<div class="page-head">
+  <div><h1>Security office dashboard</h1><p>Live overview of reports, matches and claims. Charts refreshed at {{ refreshed }}.</p></div>
+  <div class="row wrap">
+    <form method="post" action="/admin/insights/refresh"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="next" value="/admin">
+      <button class="btn btn-secondary" type="submit">{{ icon('refresh-cw', 18) }} Refresh statistics</button></form>
+    <a class="btn btn-primary" href="/admin/claims">{{ icon('badge-check', 18) }} Review claims{% if t.pending_claims %} ({{ t.pending_claims }}){% endif %}</a>
+  </div>
+</div>
+
+<div class="stat-strip cols-6">
+  <div class="stat"><span class="lbl">{{ icon('search-x', 18) }} Lost reports</span><span class="num">{{ t.lost }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('package-search', 18) }} Found reports</span><span class="num">{{ t.found }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('inbox', 18) }} Open items</span><span class="num">{{ t.open_items }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('circle-check', 18) }} Returned to owners</span><span class="num">{{ t.returned }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('sparkles', 18) }} Vector matches</span><span class="num">{{ t.matches }}</span></div>
+  <div class="stat"><span class="lbl">{{ icon('hourglass', 18) }} Claims awaiting review</span><span class="num">{{ t.pending_claims }}</span></div>
+</div>
+
+<div class="grid-2 mt-3">
+  <section class="card"><div class="card-head"><h2>Activity, last 30 days</h2></div><div class="card-body"><div class="chart-box"><canvas id="chart-daily" aria-label="Daily activity chart" role="img"></canvas></div></div></section>
+  <section class="card"><div class="card-head"><h2>Reports by status</h2></div><div class="card-body"><div class="chart-box"><canvas id="chart-status" aria-label="Status chart" role="img"></canvas></div></div></section>
+</div>
+<div class="grid-2 mt-3" style="grid-template-columns:1fr 1fr">
+  <section class="card"><div class="card-head"><h2>Most reported categories</h2></div><div class="card-body">
+    {% if data.categories %}<div class="chart-box"><canvas id="chart-categories" aria-label="Category chart" role="img"></canvas></div>{% else %}{{ empty('chart-column', 'No data yet', 'Charts appear after the first reports.') }}{% endif %}</div></section>
+  <section class="card"><div class="card-head"><h2>Latest claims</h2><a class="small" href="/admin/claims?status=all">View all</a></div><div class="card-body">
+    {% for c in data.recent_claims %}
+      <div class="match-row"><div class="grow"><h3>{{ c.item_title }}</h3><div class="muted small">{{ c.claimant_name }} &middot; {{ c.created_at|ago }}</div></div><span class="chip {{ c.status }}">{{ c.status|capitalize }}</span></div>
+    {% else %}{{ empty('badge-check', 'No claims yet', 'Claims from students will show up here.') }}{% endfor %}</div></section>
+</div>
+<script id="chart-data" type="application/json">{{ {
+  'daily': {'labels': data.daily|map(attribute='day')|map('dshort')|list, 'lost': data.daily|map(attribute='lost_reported')|list,
+            'found': data.daily|map(attribute='found_reported')|list, 'returned': data.daily|map(attribute='returned')|list},
+  'categories': {'labels': data.categories|map(attribute='category_name')|list, 'lost': data.categories|map(attribute='lost_count')|list, 'found': data.categories|map(attribute='found_count')|list},
+  'status': {'keys': data.statuses|map(attribute='status')|list, 'labels': data.statuses|map(attribute='status')|map('status_label')|list, 'values': data.statuses|map(attribute='n')|list}
+}|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/chart.umd.min.js"></script><script src="/static/js/charts.js"></script>{% endblock %}

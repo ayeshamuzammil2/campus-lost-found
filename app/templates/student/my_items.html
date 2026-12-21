@@ -1,0 +1,27 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import thumb, pagination, empty %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My reports</h1><p>Everything you reported as lost or found.</p></div>
+  <a class="btn btn-primary" href="/report/lost">{{ icon('circle-plus', 18) }} New report</a></div>
+<section class="card">
+  <form class="filters" method="get" action="/my-items">
+    <div class="field"><label for="type">Type</label><select class="input" id="type" name="type" onchange="this.form.submit()">
+      {% for v, l in [('any','All types'),('lost','Lost'),('found','Found')] %}<option value="{{ v }}" {{ 'selected' if f_type == v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="status">Status</label><select class="input" id="status" name="status" onchange="this.form.submit()">
+      {% for v, l in [('all','All statuses'),('open','Open'),('claim_pending','Claim pending'),('returned','Returned'),('closed','Closed'),('expired','Expired')] %}<option value="{{ v }}" {{ 'selected' if f_status == v }}>{{ l }}</option>{% endfor %}</select></div>
+  </form>
+  <div class="table-wrap">
+  {% if items %}
+    <table class="table"><thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>
+    {% for i in items %}
+      <tr><td><div class="cell-item"><div class="mini">{{ thumb(i.image_path, 18) }}</div><div><b>{{ i.title }}</b><div class="muted small">{{ i.category_name }} &middot; {{ i.location_name }}</div></div></div></td>
+        <td><span class="chip {{ i.item_type }}">{{ i.item_type|capitalize }}</span></td><td><span class="chip {{ i.status }}">{{ i.status|status_label }}</span></td>
+        <td>{{ i.event_date|dt }}</td><td style="text-align:right"><a class="btn btn-secondary btn-sm" href="/items/{{ i.item_id }}">View</a></td></tr>
+    {% endfor %}</tbody></table>
+    {{ pagination(pager, '/my-items?type=' ~ f_type ~ '&status=' ~ f_status ~ '&') }}
+  {% else %}{{ empty('inbox', 'No reports found', 'Nothing matches these filters yet.', '/report/lost', 'Report an item') }}{% endif %}
+  </div>
+</section>
+{% endblock %}

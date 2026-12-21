@@ -1,0 +1,44 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import text_field, select_field %}
+{% block title %}Report {{ kind }} item{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ 'Report a lost item' if kind == 'lost' else 'Report a found item' }}</h1>
+  <p>{{ 'The more detail you add, the better the match. A photo helps most.' if kind == 'lost' else 'Add a clear photo. Hand the item to the security office after reporting.' }}</p></div>
+</div>
+<form class="card card-pad" method="post" action="/report/{{ kind }}" enctype="multipart/form-data" data-validate novalidate style="max-width:860px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if errors.get('__all__') %}<div class="form-alert" role="alert" style="margin-bottom:18px">{{ icon('triangle-alert', 20) }}<span>{{ errors['__all__'] }}</span></div>{% endif %}
+  <div class="form-grid">
+    <div class="full">{{ text_field('title', 'Item name', form, errors, rule='title', placeholder='Black leather wallet', maxlength=120) }}</div>
+    {{ select_field('category_id', 'Category', categories, 'category_id', form, errors, placeholder='Select a category') }}
+    {{ select_field('location_id', 'Location', locations, 'location_id', form, errors, placeholder='Where was it ' ~ kind ~ '?') }}
+    {{ text_field('event_date', 'Date ' ~ kind, form, errors, type='date', rule='pastdate', max=today) }}
+    <div class="row" style="align-items:flex-start;gap:12px">
+      <div class="grow">{{ text_field('color', 'Colour', form, errors, required=false, placeholder='Black', maxlength=30) }}</div>
+      <div class="grow">{{ text_field('brand', 'Brand', form, errors, required=false, placeholder='Samsung', maxlength=40) }}</div>
+    </div>
+    <div class="full field {{ 'has-error' if errors.get('description') }}">
+      <label for="description">Description <span class="req" aria-hidden="true">*</span></label>
+      <textarea class="input" id="description" name="description" data-v="description" maxlength="600" data-count="desc-count"
+        placeholder="Colour, size, stickers or scratches, what was inside...">{{ form.get('description', '') }}</textarea>
+      <div class="row spread"><div class="field-error" role="alert">{{ errors.get('description', '') }}</div><span class="hint"><span id="desc-count">0</span>/600</span></div>
+    </div>
+    <div class="full field {{ 'has-error' if errors.get('photo') }}">
+      <label>Photo {% if kind == 'found' %}<span class="req" aria-hidden="true">*</span>{% else %}<span class="muted">(recommended)</span>{% endif %}</label>
+      <div class="dropzone" data-dropzone>
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-photo data-required="{{ 1 if kind == 'found' else 0 }}" aria-label="Upload a photo">
+        <div class="dz-label stack" style="align-items:center;gap:6px">{{ icon('upload', 28) }}<b>Drop a photo here or click to browse</b><span class="hint">JPG, PNG or WebP, up to 5 MB</span></div>
+        <img class="preview" style="display:none" alt="Selected photo preview">
+      </div>
+      <div class="field-error" role="alert">{{ errors.get('photo', '') }}</div>
+      <div class="hint"><a href="#" data-clear-photo>Remove selected photo</a></div>
+    </div>
+  </div>
+  <div class="row mt-3" style="justify-content:flex-end">
+    <a class="btn btn-secondary" href="/dashboard">Cancel</a>
+    <button class="btn btn-primary" type="submit">Submit report</button>
+  </div>
+</form>
+{% endblock %}

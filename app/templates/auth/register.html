@@ -1,0 +1,23 @@
+{% extends "auth/layout.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import text_field, password_field %}
+{% block title %}Create account{% endblock %}
+{% block card %}
+<h1>Create your account</h1>
+<p>Register with your university email to report and recover items.</p>
+<form method="post" action="/register" data-validate class="stack" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ text_field('full_name', 'Full name', form, errors, rule='name', placeholder='Ayesha Khan', autocomplete='name', maxlength=60) }}
+  {{ text_field('email', 'Email address', form, errors, type='email', rule='email', placeholder='name@university.edu', autocomplete='email', maxlength=120) }}
+  {{ text_field('phone', 'Mobile number', form, errors, type='tel', rule='phone', required=false, placeholder='03001234567', autocomplete='tel', hint='Optional. Used by the security office to contact you about a claim.') }}
+  {{ password_field('password', 'Password', errors, autocomplete='new-password', rule='password', meter=true) }}
+  <div class="pw-meter" aria-hidden="true"><span id="pw-bar"></span></div>
+  <ul class="pw-rules" aria-label="Password requirements">
+    <li data-rule="len">8 or more characters</li><li data-rule="low">A lowercase letter</li>
+    <li data-rule="up">An uppercase letter</li><li data-rule="num">A number</li><li data-rule="sp">A special character</li>
+  </ul>
+  {{ password_field('confirm', 'Confirm password', errors, autocomplete='new-password', rule='loginpw', match='#password') }}
+  <button class="btn btn-primary btn-block" type="submit">Create account</button>
+</form>
+<p class="divider-text">Already registered? <a href="/login"><b>Sign in</b></a></p>
+{% endblock %}

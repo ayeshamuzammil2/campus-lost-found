@@ -1,0 +1,24 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import text_field, password_field %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My profile</h1><p>Update your details or change your password.</p></div></div>
+<div class="grid-eq">
+  <form class="card card-pad stack" method="post" action="/profile" data-validate novalidate>
+    <h2>Personal details</h2><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ text_field('full_name', 'Full name', profile, errors, rule='name', maxlength=60, autocomplete='name') }}
+    <div class="field"><label for="email">Email address</label><input class="input" id="email" value="{{ profile.email }}" disabled><div class="hint">Your email is your sign-in name and cannot be changed.</div></div>
+    {{ text_field('phone', 'Mobile number', profile, errors, type='tel', rule='phone', required=false, placeholder='03001234567') }}
+    <div class="row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Save changes</button></div>
+  </form>
+  <form class="card card-pad stack" method="post" action="/profile/password" data-validate novalidate>
+    <h2>Change password</h2><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ password_field('current', 'Current password', pw_errors, autocomplete='current-password', rule='loginpw') }}
+    {{ password_field('new', 'New password', pw_errors, autocomplete='new-password', rule='password') }}
+    {{ password_field('confirm', 'Confirm new password', pw_errors, autocomplete='new-password', rule='loginpw', match='#new') }}
+    <p class="hint">Use at least 8 characters with upper and lower case letters, a number and a special character.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Update password</button></div>
+  </form>
+</div>
+{% endblock %}

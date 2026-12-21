@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import theme_button %}
+{% block body %}
+{% if user.role == 'admin' %}
+  {% set nav = [('/admin','Dashboard','layout-dashboard'),('/admin/claims','Claims review','badge-check'),('/admin/items','All reports','layout-list'),('/search','Browse items','search'),('/admin/users','Students','users'),('/admin/analytics','Analytics','chart-column'),('/admin/insights','Database insights','database'),('/admin/audit','Audit log','scroll-text')] %}
+{% else %}
+  {% set nav = [('/dashboard','Dashboard','layout-dashboard'),('/report/lost','Report lost item','search-x'),('/report/found','Report found item','package-search'),('/search','Search items','search'),('/my-items','My reports','layout-list'),('/my-matches','My matches','sparkles'),('/my-claims','My claims','badge-check')] %}
+{% endif %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <a class="brand" href="/"><span class="brand-mark">{{ icon('package-search', 22) }}</span>CampusFinder</a>
+    <nav class="nav" aria-label="Main navigation">
+      <div class="nav-title">{{ 'Administration' if user.role == 'admin' else 'Menu' }}</div>
+      {% for href, label, ico in nav %}
+        {% set active = path == href or (href != '/admin' and path.startswith(href ~ '/')) %}
+        <a href="{{ href }}" class="{{ 'active' if active }}" {% if active %}aria-current="page"{% endif %}>{{ icon(ico, 19) }}<span>{{ label }}</span></a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">Found something? Hand it to the Security Office so its owner can collect it.</div>
+  </aside>
+  <div class="scrim"></div>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" data-nav-toggle aria-label="Open menu">{{ icon('menu', 20) }}</button>
+      <div class="spacer"></div>
+      {{ theme_button() }}
+      <div class="dropdown">
+        <button type="button" class="icon-btn" data-dropdown-toggle aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+          {{ icon('bell', 19) }}<span class="badge" data-unread-badge {% if not unread %}style="display:none"{% endif %}>{{ unread }}</span>
+        </button>
+        <div class="menu notif-menu" id="notif-menu">
+          <div class="notif-head"><span>Notifications</span><a href="/notifications" class="small">View all</a></div>
+          <div id="notif-list"><div class="notif-empty">Loading...</div></div>
+        </div>
+      </div>
+      <div class="dropdown">
+        <button type="button" class="user-chip" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">{{ user.full_name[:1]|upper }}</span><span class="uname">{{ user.full_name|first_name }}</span>{{ icon('chevron-right', 14) }}
+        </button>
+        <div class="menu">
+          <div style="padding:8px 12px"><b>{{ user.full_name }}</b><div class="muted small">{{ user.email }}</div></div><hr>
+          <a href="/profile">{{ icon('user', 18) }} My profile</a>
+          <a href="/notifications">{{ icon('bell', 18) }} Notifications</a><hr>
+          <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">{{ icon('log-out', 18) }} Sign out</button></form>
+        </div>
+      </div>
+    </header>
+    <main class="content" id="main">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "app.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import thumb, pagination, empty %}
+{% block title %}Claims review{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Claims review</h1><p>Verify proof of ownership before handing an item over.</p></div>
+  <div class="segmented" role="tablist">{% for v, l in [('pending','Pending'),('approved','Approved'),('rejected','Rejected'),('all','All')] %}<a href="/admin/claims?status={{ v }}" style="text-decoration:none"><span class="btn btn-sm {{ 'btn-primary' if f_status == v else 'btn-ghost' }}">{{ l }}</span></a>{% endfor %}</div></div>
+<div class="stack">
+{% for c in claims %}
+  <section class="card card-pad">
+    <div class="row" style="align-items:flex-start;gap:18px;flex-wrap:wrap">
+      <div class="mini" style="width:96px;height:96px;border-radius:12px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center;flex:none">{{ thumb(c.item_image, 30) }}</div>
+      <div class="grow" style="min-width:240px">
+        <div class="row wrap"><h3><a href="/items/{{ c.item_id }}">{{ c.item_title }}</a></h3><span class="chip {{ c.status }}">{{ c.status|capitalize }}</span></div>
+        <div class="muted small mt-1">Claimed by <b>{{ c.claimant_name }}</b> &middot; {{ c.claimant_email }}{% if c.claimant_phone %} &middot; {{ c.claimant_phone }}{% endif %} &middot; {{ c.created_at|dt }}</div>
+        <div class="callout mt-2" style="align-items:flex-start">{{ icon('file-text', 18) }}<span style="white-space:pre-wrap">{{ c.proof_text }}</span></div>
+        {% if c.status != 'pending' %}<p class="muted small mt-1">Reviewed by {{ c.reviewer_name or 'admin' }} on {{ c.reviewed_at|dt }}{% if c.review_note %}. Note: {{ c.review_note }}{% endif %}</p>{% endif %}
+      </div>
+      {% if c.status == 'pending' %}
+      <div class="row">
+        <button type="button" class="btn btn-secondary" data-open-dialog="reject-dialog" data-action="/admin/claims/{{ c.claim_id }}/reject" data-item-name="{{ c.item_title }}">{{ icon('x', 18) }} Reject</button>
+        <form method="post" action="/admin/claims/{{ c.claim_id }}/approve" data-confirm="The item will be marked as returned and the student will be notified." data-confirm-title="Approve this claim?" data-confirm-label="Approve claim">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-primary" type="submit">{{ icon('check', 18) }} Approve</button></form>
+      </div>{% endif %}
+    </div>
+  </section>
+{% else %}<div class="card">{{ empty('badge-check', 'No claims here', 'Nothing to review for this filter.') }}</div>{% endfor %}
+</div>
+{{ pagination(pager, '/admin/claims?status=' ~ f_status ~ '&') }}
+<dialog class="modal" id="reject-dialog" aria-labelledby="reject-title">
+  <form method="post" action="#" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="modal-body"><h2 id="reject-title">Reject claim</h2><p>Tell the student why the claim for <b data-fill-name></b> was not approved.</p>
+      <div class="field mt-2"><label for="note">Reason <span class="req" aria-hidden="true">*</span></label><textarea class="input" id="note" name="note" data-v="note" maxlength="300" placeholder="The description did not match the item."></textarea><div class="field-error" role="alert"></div></div></div>
+    <div class="modal-foot"><button type="button" class="btn btn-secondary" data-close-dialog>Cancel</button><button class="btn btn-danger" type="submit">Reject claim</button></div>
+  </form>
+</dialog>
+{% endblock %}
